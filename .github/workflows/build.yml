@@ -28,12 +28,48 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Extract ZIP
+        run: |
+          if [ ! -f "McAIssist.zip" ]; then
+            echo "ERROR: McAIssist.zip not found!"
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/mcassist-source"
+          unzip -q "McAIssist.zip" -d "$RUNNER_TEMP/mcassist-source"
+
+      - name: Locate Gradle Project
+        id: locate
+        run: |
+          SOURCE="$RUNNER_TEMP/mcassist-source"
+
+          PROJECT_FILE=$(find "$SOURCE" -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            PROJECT_FILE=$(find "$SOURCE" -type f \
+              \( -name build.gradle -o -name build.gradle.kts \) \
+              -print -quit)
+          fi
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: No Gradle project found inside ZIP!"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
+          echo "Gradle project found: $PROJECT_DIR"
+
       - name: Build McAIssist
+        working-directory: ${{ steps.locate.outputs.project_dir }}
         run: gradle clean build --no-daemon
 
       - name: Upload Mod JAR
         uses: actions/upload-artifact@v4
         with:
           name: McAIssist-JAR
-          path: build/libs/*.jar
+          path: ${{ steps.locate.outputs.project_dir }}/build/libs/*.jar
           if-no-files-found: error
