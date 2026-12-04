@@ -30,13 +30,15 @@ jobs:
 
       - name: Extract ZIP
         run: |
-          if [ ! -f "McAIssist.zip" ]; then
-            echo "ERROR: McAIssist.zip not found!"
+          ZIP_FILE="McAIssist - 1.0.0.zip"
+
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERROR: $ZIP_FILE not found!"
             exit 1
           fi
 
           mkdir -p "$RUNNER_TEMP/mcassist-source"
-          unzip -q "McAIssist.zip" -d "$RUNNER_TEMP/mcassist-source"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/mcassist-source"
 
       - name: Locate Gradle Project
         id: locate
@@ -54,14 +56,12 @@ jobs:
           fi
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No Gradle project found inside ZIP!"
+            echo "ERROR: No Gradle project found!"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-
-          echo "Gradle project found: $PROJECT_DIR"
 
       - name: Build McAIssist
         working-directory: ${{ steps.locate.outputs.project_dir }}
