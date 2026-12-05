@@ -5,7 +5,7 @@ import com.aimvortex.mcassist.config.ConfigManager;
 import com.aimvortex.mcassist.config.ProviderSettings;
 import com.aimvortex.mcassist.config.ProviderType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,6 +14,7 @@ import net.minecraft.network.chat.Component;
 public final class ProviderSettingsScreen extends Screen {
     private final Screen parent;
     private ProviderType provider;
+    private Button providerButton;
     private EditBox endpointBox;
     private EditBox modelBox;
     private EditBox keyBox;
@@ -31,12 +32,12 @@ public final class ProviderSettingsScreen extends Screen {
         int left = (this.width - formWidth) / 2;
         int y = 66;
 
-        addRenderableWidget(Button.builder(Component.literal("Provider: " + provider.displayName()), button -> {
+        providerButton = Button.builder(Component.literal("Provider: " + provider.displayName()), button -> {
             provider = provider.next();
+            providerButton.setMessage(Component.literal("Provider: " + provider.displayName()));
             loadFields();
-            clearWidgets();
-            init();
-        }).bounds(left, 34, formWidth, 20).build());
+        }).bounds(left, 34, formWidth, 20).build();
+        addRenderableWidget(providerButton);
 
         endpointBox = new EditBox(this.font, left, y, formWidth, 20, Component.literal("API endpoint"));
         endpointBox.setMaxLength(512);
@@ -58,7 +59,7 @@ public final class ProviderSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Test connection"), button -> testConnection())
             .bounds(left + 90, y, 130, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Back"), button ->
-            Minecraft.getInstance().setScreen(parent))
+            Minecraft.getInstance().gui.setScreen(parent))
             .bounds(left + formWidth - 72, y, 72, 20).build());
 
         loadFields();
@@ -92,18 +93,23 @@ public final class ProviderSettingsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        // Keep the Minecraft world visible behind the transparent settings panel.
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int formWidth = Math.min(360, this.width - 32);
         int left = (this.width - formWidth) / 2;
         graphics.fill(left - 12, 18, left + formWidth + 12, this.height - 20, 0xA8091020);
         graphics.fill(left - 11, 19, left + formWidth + 11, 21, 0xFF8B5CF6);
-        graphics.drawCenteredString(this.font, "Provider Manager", this.width / 2, 27, 0xFFFFFFFF);
-        graphics.drawString(this.font, "API endpoint", left, 54, 0xFF67E8F9);
-        graphics.drawString(this.font, "Model ID", left, 92, 0xFF67E8F9);
-        graphics.drawString(this.font, "API key", left, 130, 0xFF67E8F9);
-        graphics.drawString(this.font, "Keys stay on this device; never commit them to GitHub.", left, this.height - 52, 0xFFB7C4D8);
-        graphics.drawString(this.font, trim(status, 58), left, this.height - 38, 0xFFE5E7EB);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.centeredText(this.font, Component.literal("Provider Manager"), this.width / 2, 27, 0xFFFFFFFF);
+        graphics.text(this.font, "API endpoint", left, 54, 0xFF67E8F9, false);
+        graphics.text(this.font, "Model ID", left, 92, 0xFF67E8F9, false);
+        graphics.text(this.font, "API key", left, 130, 0xFF67E8F9, false);
+        graphics.text(this.font, "Keys stay on this device; never commit them to GitHub.", left, this.height - 52, 0xFFB7C4D8, false);
+        graphics.text(this.font, trim(status, 58), left, this.height - 38, 0xFFE5E7EB, false);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     private String trim(String value, int max) {
@@ -112,6 +118,6 @@ public final class ProviderSettingsScreen extends Screen {
 
     @Override
     public void onClose() {
-        Minecraft.getInstance().setScreen(parent);
+        Minecraft.getInstance().gui.setScreen(parent);
     }
 }
