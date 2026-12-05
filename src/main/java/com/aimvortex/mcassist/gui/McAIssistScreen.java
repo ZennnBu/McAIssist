@@ -72,7 +72,7 @@ public final class McAIssistScreen extends Screen {
     }
 
     @Override
-    protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // Intentionally empty: keep the live Minecraft world visible behind the transparent UI.
     }
 

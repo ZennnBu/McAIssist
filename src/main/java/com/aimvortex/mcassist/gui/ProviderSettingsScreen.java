@@ -96,7 +96,7 @@ public final class ProviderSettingsScreen extends Screen {
     }
 
     @Override
-    protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // Keep the Minecraft world visible behind the transparent settings panel.
     }
 
