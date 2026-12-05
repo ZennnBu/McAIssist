@@ -33,7 +33,10 @@ public final class ProviderSettingsScreen extends Screen {
         int y = 66;
 
         providerButton = Button.builder(Component.literal("Provider: " + provider.displayName()), button -> {
+            save();
             provider = provider.next();
+            ConfigManager.get().selectedProvider = provider.name();
+            ConfigManager.save();
             providerButton.setMessage(Component.literal("Provider: " + provider.displayName()));
             loadFields();
         }).bounds(left, 34, formWidth, 20).build();

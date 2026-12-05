@@ -16,6 +16,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
@@ -28,6 +29,12 @@ public final class AIService {
     }
 
     public static CompletableFuture<String> ask(String prompt) {
+        List<ChatHistory.ChatLine> history = ChatHistory.snapshot();
+        if (history.isEmpty() || !history.get(history.size() - 1).role().equals("You")
+            || !history.get(history.size() - 1).content().equals(prompt)) {
+            ChatHistory.add("You", prompt);
+        }
+
         McAIConfig config = ConfigManager.get();
         ProviderType provider = config.selectedType();
         ProviderSettings settings = config.settingsFor(provider);
@@ -36,8 +43,8 @@ public final class AIService {
             return CompletableFuture.failedFuture(new IllegalStateException(
                 "API key missing. Open /mcai settings and add your key."));
         }
-        if (settings.endpoint == null || settings.endpoint.isBlank() ||
-            settings.model == null || settings.model.isBlank()) {
+        if (settings.endpoint == null || settings.endpoint.isBlank()
+            || settings.model == null || settings.model.isBlank()) {
             return CompletableFuture.failedFuture(new IllegalStateException(
                 "Provider endpoint or model is empty. Check provider settings."));
         }
@@ -74,6 +81,7 @@ public final class AIService {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(endpoint))
             .timeout(Duration.ofSeconds(90))
             .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(body.toString()));
 
         switch (provider) {
@@ -135,11 +143,13 @@ public final class AIService {
             contents.add(content);
         }
         body.add("contents", contents);
-        JsonObject system = new JsonObject();
-        system.addProperty("text", "You are McAIssist, a helpful Minecraft assistant. Give clear, safe, concise answers.");
-        body.add("systemInstruction", new JsonObject());
-        body.getAsJsonObject("systemInstruction").add("parts", new JsonArray());
-        body.getAsJsonObject("systemInstruction").getAsJsonArray("parts").add(system);
+        JsonObject systemInstruction = new JsonObject();
+        JsonArray systemParts = new JsonArray();
+        JsonObject systemText = new JsonObject();
+        systemText.addProperty("text", "You are McAIssist, a helpful Minecraft assistant. Give clear, safe, concise answers.");
+        systemParts.add(systemText);
+        systemInstruction.add("parts", systemParts);
+        body.add("systemInstruction", systemInstruction);
         return body;
     }
 
