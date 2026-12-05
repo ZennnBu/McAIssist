@@ -13,7 +13,7 @@ public final class McAIssistClient implements ClientModInitializer {
         ConfigManager.load();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(ClientCommandManager.literal("mcai").executes(context -> {
-                Minecraft.getInstance().setScreen(new McAIssistScreen());
+                Minecraft.getInstance().gui.setScreen(new McAIssistScreen());
                 return 1;
             }))
         );
