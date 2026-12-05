@@ -1,4 +1,3 @@
-
 name: McAIssist Build
 
 on:
@@ -6,7 +5,7 @@ on:
   push:
     branches:
       - main
-      - master
+      - professional-rebuild
 
 permissions:
   contents: read
@@ -14,62 +13,44 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java 25
+      - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
+          cache: gradle
 
-      - name: Setup Gradle
+      - name: Set up Gradle 9.5.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.1'
 
-      - name: Extract ZIP
-        run: |
-          ZIP_FILE="McAIssist - 1.0.0.zip"
-
-          if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERROR: $ZIP_FILE not found!"
-            exit 1
-          fi
-
-          mkdir -p "$RUNNER_TEMP/mcassist-source"
-          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/mcassist-source"
-
-      - name: Locate Gradle Project
-        id: locate
-        run: |
-          SOURCE="$RUNNER_TEMP/mcassist-source"
-
-          PROJECT_FILE=$(find "$SOURCE" -type f \
-            \( -name settings.gradle -o -name settings.gradle.kts \) \
-            -print -quit)
-
-          if [ -z "$PROJECT_FILE" ]; then
-            PROJECT_FILE=$(find "$SOURCE" -type f \
-              \( -name build.gradle -o -name build.gradle.kts \) \
-              -print -quit)
-          fi
-
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No Gradle project found!"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-
-      - name: Build McAIssist
-        working-directory: ${{ steps.locate.outputs.project_dir }}
+      - name: Build mod
         run: gradle clean build --no-daemon
 
-      - name: Upload Mod JAR
+      - name: Verify JAR
+        run: |
+          test -n "$(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' -print -quit)"
+          jar tf build/libs/McAIssist-0.2.0.jar | grep -q 'fabric.mod.json'
+
+      - name: Package source ZIP
+        run: |
+          zip -r McAIssist-Source.zip .             -x '.git/*' '.gradle/*' 'build/*' '**/.DS_Store'
+
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: McAIssist-JAR
-          path: ${{ steps.locate.outputs.project_dir }}/build/libs/*.jar
+          path: build/libs/McAIssist-0.2.0.jar
+          if-no-files-found: error
+
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: McAIssist-Source
+          path: McAIssist-Source.zip
           if-no-files-found: error
