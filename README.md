@@ -14,7 +14,7 @@ McAIssist is a client-side Fabric mod for Minecraft 26.2. It provides one in-gam
 
 ## Build
 
-Requirements: Java 25 and Gradle 9.5.1.
+Requirements: Java 25 and Gradle 9.7.0.
 
 ```bash
 gradle clean build
