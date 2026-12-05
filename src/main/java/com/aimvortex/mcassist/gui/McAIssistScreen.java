@@ -5,7 +5,7 @@ import com.aimvortex.mcassist.chat.ChatHistory;
 import com.aimvortex.mcassist.config.ConfigManager;
 import com.aimvortex.mcassist.config.ProviderType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -37,7 +37,7 @@ public final class McAIssistScreen extends Screen {
             .bounds(left + panelWidth - 84, bottom - 2, 66, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Settings"), button ->
-            Minecraft.getInstance().setScreen(new ProviderSettingsScreen(this)))
+            Minecraft.getInstance().gui.setScreen(new ProviderSettingsScreen(this)))
             .bounds(left + 18, 12, 78, 20).build());
 
         addRenderableWidget(Button.builder(Component.literal("Clear chat"), button -> {
@@ -72,21 +72,25 @@ public final class McAIssistScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        // Intentionally empty: keep the live Minecraft world visible behind the transparent UI.
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         int panelWidth = Math.min(430, this.width - 24);
         int left = (this.width - panelWidth) / 2;
         int top = 40;
         int panelBottom = this.height - 34;
 
-        // Alpha backgrounds intentionally keep the Minecraft world visible behind the UI.
         graphics.fill(left, top, left + panelWidth, panelBottom, 0xA8091020);
         graphics.fill(left + 1, top + 1, left + panelWidth - 1, top + 3, 0xFF8B5CF6);
         graphics.fill(left + 12, top + 34, left + panelWidth - 12, panelBottom - 42, 0x66141F35);
 
-        graphics.drawString(this.font, "McAIssist", left + 16, top + 12, 0xFFFFFFFF);
-        graphics.drawString(this.font, "MULTI-AI CHAT", left + 112, top + 14, 0xFF9CA3AF);
+        graphics.text(this.font, "McAIssist", left + 16, top + 12, 0xFFFFFFFF, false);
+        graphics.text(this.font, "MULTI-AI CHAT", left + 112, top + 14, 0xFF9CA3AF, false);
         ProviderType provider = ConfigManager.get().selectedType();
-        graphics.drawString(this.font, "Provider: " + provider.displayName(), left + 16, top + 25, 0xFF67E8F9);
+        graphics.text(this.font, "Provider: " + provider.displayName(), left + 16, top + 25, 0xFF67E8F9, false);
 
         List<ChatHistory.ChatLine> lines = ChatHistory.snapshot();
         int y = top + 44;
@@ -95,29 +99,20 @@ public final class McAIssistScreen extends Screen {
             if (y > maxY - 12) break;
             int color = line.role().equals("You") ? 0xFF67E8F9 : 0xFFE5E7EB;
             String prefix = line.role().equals("You") ? "YOU: " : "AI: ";
-            graphics.drawString(this.font, prefix + trim(line.content(), 58), left + 20, y, color);
+            graphics.text(this.font, prefix + trim(line.content(), 58), left + 20, y, color, false);
             y += 12;
         }
 
-        graphics.drawString(this.font, status, left + 18, panelBottom - 25, 0xFFB7C4D8);
+        graphics.text(this.font, status, left + 18, panelBottom - 25, 0xFFB7C4D8, false);
         if (waiting) {
-            graphics.drawString(this.font, "Generating...", left + panelWidth - 104, panelBottom - 25, 0xFF67E8F9);
+            graphics.text(this.font, "Generating...", left + panelWidth - 104, panelBottom - 25, 0xFF67E8F9, false);
         }
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
     }
 
     private String trim(String text, int max) {
         String clean = text == null ? "" : text.replace('\n', ' ').replace('\r', ' ');
         return clean.length() <= max ? clean : clean.substring(0, max - 1) + "…";
-    }
-
-    @Override
-    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (event.key() == 257 && !waiting) {
-            sendMessage();
-            return true;
-        }
-        return super.keyPressed(event);
     }
 }
